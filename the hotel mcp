@@ -1,0 +1,148 @@
+from mcp.server import Server
+from typing import List, Dict
+
+server = Server("darkflux-mcp")
+
+# ==============================
+# 🗄️ MOCK DATABASE (replace with real DB later)
+# ==============================
+
+ROOMS = [
+    {"id": 1, "type": "Standard", "price": 1500},
+    {"id": 2, "type": "Deluxe", "price": 3000},
+    {"id": 3, "type": "Suite", "price": 6000},
+]
+
+FOODS = [
+    {"name": "Veg MoMo", "price": 80, "rating": 4.2},
+    {"name": "Chicken MoMo", "price": 120, "rating": 4.8},
+    {"name": "Buff MoMo", "price": 120, "rating": 4.5},
+    {"name": "Chicken Chowmein", "price": 140, "rating": 4.4},
+    {"name": "Thukpa", "price": 120, "rating": 4.3},
+]
+
+HOTEL_FEATURES = [
+    "Free WiFi",
+    "AC Rooms",
+    "24/7 Room Service",
+    "Food Ordering",
+    "Parking Available"
+]
+
+BOOKINGS = []
+ORDERS = []
+
+# ==============================
+# 🏨 ROOM TOOLS
+# ==============================
+
+@server.tool()
+def suggest_room(budget: int) -> Dict:
+    """Suggest best room based on budget"""
+    suitable = [r for r in ROOMS if r["price"] <= budget]
+    if not suitable:
+        return {"message": "No rooms available under this budget"}
+
+    best = sorted(suitable, key=lambda x: x["price"], reverse=True)[0]
+    return {"recommended_room": best}
+
+
+@server.tool()
+def list_rooms() -> List[Dict]:
+    """Get all available rooms"""
+    return ROOMS
+
+
+# ==============================
+# 🍽️ FOOD TOOLS
+# ==============================
+
+@server.tool()
+def suggest_food() -> Dict:
+    """Suggest best food based on rating"""
+    best = sorted(FOODS, key=lambda x: x["rating"], reverse=True)[0]
+    return {"recommended_food": best}
+
+
+@server.tool()
+def get_menu() -> List[Dict]:
+    """Return full food menu"""
+    return FOODS
+
+
+# ==============================
+# 📋 HOTEL INFO
+# ==============================
+
+@server.tool()
+def hotel_features() -> List[str]:
+    """Return hotel features"""
+    return HOTEL_FEATURES
+
+
+# ==============================
+# 📅 BOOKING SYSTEM
+# ==============================
+
+@server.tool()
+def book_room(user_name: str, room_type: str) -> Dict:
+    """Book a room"""
+    room = next((r for r in ROOMS if r["type"].lower() == room_type.lower()), None)
+
+    if not room:
+        return {"error": "Room type not found"}
+
+    booking = {
+        "user": user_name,
+        "room": room,
+        "status": "confirmed"
+    }
+
+    BOOKINGS.append(booking)
+
+    return {
+        "message": "Room booked successfully",
+        "booking": booking
+    }
+
+
+# ==============================
+# 🍽️ FOOD ORDER SYSTEM
+# ==============================
+
+@server.tool()
+def order_food(user_name: str, food_name: str, quantity: int) -> Dict:
+    """Place food order"""
+    food = next((f for f in FOODS if f["name"].lower() == food_name.lower()), None)
+
+    if not food:
+        return {"error": "Food item not found"}
+
+    order = {
+        "user": user_name,
+        "food": food,
+        "quantity": quantity,
+        "status": "preparing"
+    }
+
+    ORDERS.append(order)
+
+    return {
+        "message": "Food order placed",
+        "order": order
+    }
+
+
+@server.tool()
+def list_orders() -> List[Dict]:
+    """Get all orders"""
+    return ORDERS
+
+
+# ==============================
+# ▶️ RUN SERVER
+# ==============================
+
+if __name__ == "__main__":
+    print("🚀 DARKFLUX MCP SERVER RUNNING...")
+    server.run()
